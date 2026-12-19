@@ -1,8 +1,8 @@
 # =====================================================================
-# Etap 10-25 - szkielet poradnika w trzech wariantach (ECO / F2P / PREMIUM)
-# Treść oparta wyłącznie na materiałach projektu (unlocks.yaml i stage_01_10.yaml).
-# Nie wymyślono żadnych nowych liczb z gry: wartości progowe to null / TODO_VERIFY,
-# a poziomy odblokowań pochodzą jako kandydaci z data/knowledge/unlocks.yaml.
+# Etap 10-25 - poradnik w trzech wariantach (ECO / F2P / PREMIUM)
+# Potwierdzone progi: 1. loch (10), 2. loch (20), Twierdza (25), zasady gildii i Twierdzy.
+# Brakujące progi liczbowe (roi_threshold, daily_mushroom_cap, gold_threshold,
+# trainer_min, skarbiec_min) pozostają jawnie jako null / TODO_VERIFY.
 # =====================================================================
 
 schema_version: 1
@@ -15,16 +15,16 @@ stage:
   next_stage: null
   status: unverified
   goal:
-    eco:     "Przejść od poziomu 10 do 25 przy minimalnych wydatkach, pilnując gildii, polityki złota i progów odblokowań."
-    f2p:     "Rozwijać postać wyłącznie na darmowych zasobach, maksymalizując bonusy gildii i przygotowując się do Twierdzy."
-    premium: "Skrócić czas dojścia do poziomu 25, wydając grzyby tylko przy dodatnim ROI i określonym limicie dziennym."
+    eco:     "Przejść od poziomu 10 do 25 przy minimalnych wydatkach, pilnując gildii, stałego zwiększania klasera, polityki złota i startu Twierdzy."
+    f2p:     "Rozwijać postać wyłącznie na darmowych zasobach, maksymalizując bonusy gildii, klaser oraz darmowy start Twierdzy (Skarbiec pod surowce, Kopalnia Klejnotów na 1 lvl)."
+    premium: "Skrócić czas dojścia do poziomu 25 (opcjonalnie Pakiet Startowy do 20 lvl i Pakiet Twierdzy od 25 lvl), wydając grzyby tylko przy dodatnim ROI i określonym limicie dziennym."
 
 tasks:
   # -------------------------------------------------------------------
   - code: s2_t01_guild_control
     category: "Gildia"
     name: "Kontrola gildii i bonusów"
-    description: "Zweryfikuj, czy obecna gildia nadal daje wystarczające bonusy Trenera i Skarbca oraz czy ma aktywne miejsca."
+    description: "Zweryfikuj, czy obecna gildia nadal daje wystarczające bonusy Trenera (EXP) i Skarbca (złoto) oraz czy ma aktywne miejsca."
     params: {trainer_min: null, skarbiec_min: null}   # TODO_VERIFY
     facts: [guild.bonus_rules, guild.open_slots_rules]
     variants:
@@ -32,14 +32,14 @@ tasks:
         priority: 1
         order: 1
         spend: {mushroom_policy: none, gold_policy: hold}
-        rationale: "Utrzymuj gildię o korzystnych bonusach bez ponoszenia kosztów w grzybach; progi docelowe do uzupełnienia."
+        rationale: "Skarbiec (złoto) i Trener (EXP) sumują się z wpłat członków. Utrzymuj gildię o korzystnych bonusach bez kosztów w grzybach; progi docelowe TODO_VERIFY."
         completion: {check: manual}
         next: s2_t02_dungeon_1_and_2
       f2p:
         priority: 1
         order: 1
         spend: {mushroom_policy: none, gold_policy: hold}
-        rationale: "W F2P bonusy gildii pozostają główną przewagą bez płacenia; jeśli gildia stoi w miejscu, poszukaj lepszej."
+        rationale: "W F2P bonusy gildii (Skarbiec + Trener) pozostają główną przewagą bez płacenia; jeśli gildia stoi w miejscu, poszukaj lepszej."
         completion: {check: manual}
         next: s2_t02_dungeon_1_and_2
       premium:
@@ -53,30 +53,30 @@ tasks:
   # -------------------------------------------------------------------
   - code: s2_t02_dungeon_1_and_2
     category: "Lochy"
-    name: "Lochy: 1. loch oraz kandydat 2. lochu"
-    description: "Monitoruj postęp w 1. lochu oraz sprawdź dostępność 2. lochu po osiągnięciu poziomu kandydata z unlocks.yaml."
-    params: {dungeon_1_candidate: 10, dungeon_2_candidate: 20}   # kandydaci z unlocks.yaml (unverified)
+    name: "Lochy: 1. loch (10 lvl) i 2. loch (20 lvl) oraz klaser"
+    description: "Monitoruj postęp w 1. lochu (10 lvl) oraz 2. lochu (20 lvl). Stale zwiększaj klaser; po odblokowaniu toalety pamiętaj o zwiększaniu aury."
+    params: {dungeon_1_level: 10, dungeon_2_level: 20}   # confirmed
     facts: [unlock.dungeon_1.min_level, unlock.dungeon_2.min_level]
     variants:
       eco:
         priority: 2
         order: 2
         spend: {mushroom_policy: none, gold_policy: hold}
-        rationale: "Podejmuj próby wyłącznie bez wydatków, traktując progi poziomów jako niezweryfikowane do potwierdzenia w grze."
+        rationale: "1. loch (10) i 2. loch (20) potwierdzone. Podejmuj próby bez wydatków i stale uzupełniaj klaser."
         completion: {check: manual}
         next: s2_t03_gold_and_equipment_policy
       f2p:
         priority: 2
         order: 2
         spend: {mushroom_policy: free_only, gold_policy: hold}
-        rationale: "Wykorzystuj tylko darmowe próby; nie planuj progresu w oparciu o niezweryfikowane szanse powodzenia."
+        rationale: "Wykorzystuj darmowe próby w 1. i 2. lochu; stale zwiększaj klaser (później pamiętaj o aurze w toalecie po jej odblokowaniu)."
         completion: {check: manual}
         next: s2_t03_gold_and_equipment_policy
       premium:
         priority: 1
         order: 2
         spend: {mushroom_policy: roi_positive_only, roi_threshold: null, gold_policy: hold}
-        rationale: "Dodatkowe próby lub przyspieszenie tylko gdy policzony zysk czasu/EXP uzasadnia koszt (próg TODO_VERIFY)."
+        rationale: "Dodatkowe próby lub przyspieszenie tylko gdy policzony zysk czasu/EXP uzasadnia koszt (próg TODO_VERIFY). Stale zwiększaj klaser."
         completion: {check: manual}
         next: s2_t03_gold_and_equipment_policy
 
@@ -84,7 +84,7 @@ tasks:
   - code: s2_t03_gold_and_equipment_policy
     category: "Ekwipunek"
     name: "Polityka złota i wymiany ekwipunku (10-25)"
-    description: "Podejmuj decyzje zakupowe zgodnie z progiem zysku statystyk i nie odświeżaj sklepów bez uzasadnienia."
+    description: "Podejmuj decyzje zakupowe zgodnie z progiem zysku statystyk i nie odświeżaj sklepów bez uzasadnienia. Stale uzupełniaj klaser."
     facts: [shop.refresh_rules, equipment.upgrade_value, class.main_stats]
     variants:
       eco:
@@ -113,7 +113,7 @@ tasks:
   - code: s2_t04_tavern_to_25
     category: "Rozwój"
     name: "Karczma i tempo rozwoju do poziomu 25"
-    description: "Kontynuuj zadania w karczmie zgodnie z priorytetem EXP/złoto aż do osiągnięcia poziomu 25."
+    description: "Kontynuuj zadania w karczmie zgodnie z priorytetem EXP/złoto aż do osiągnięcia poziomu 25. Pamiętaj o stałym zwiększaniu klasera."
     params: {target_level: 25}
     facts: [tavern.quest_rules]
     variants:
@@ -121,7 +121,7 @@ tasks:
         priority: 2
         order: 4
         spend: {mushroom_policy: roi_positive_only, roi_threshold: null, gold_policy: hold}
-        rationale: "Wydawaj grzyby tylko gdy zysk EXP/złota przewyższa koszt (próg do uzupełnienia po weryfikacji mechaniki)."
+        rationale: "Wydawaj grzyby tylko gdy zysk EXP/złota przewyższa koszt (próg TODO_VERIFY)."
         completion: {field: character.level, op: ">=", value: "{{params.target_level}}"}
         next: s2_t05_fortress_check
       f2p:
@@ -135,37 +135,37 @@ tasks:
         priority: 1
         order: 4
         spend: {mushroom_policy: spend_to_accelerate, daily_mushroom_cap: null, gold_policy: hold}
-        rationale: "Przyspieszaj drogę do poziomu 25 w ramach dziennego limitu grzybów (TODO_VERIFY)."
+        rationale: "Przyspieszaj drogę do poziomu 25 w ramach dziennego limitu grzybów (TODO_VERIFY). Do 20 lvl dostępny Pakiet Startowy (160 grzybów, 1 000 złota, wierzchowiec 4 tyg., 1 piwo, 19,99 zł)."
         completion: {field: character.level, op: ">=", value: "{{params.target_level}}"}
         next: s2_t05_fortress_check
 
   # -------------------------------------------------------------------
   - code: s2_t05_fortress_check
     category: "Twierdza"
-    name: "Twierdza: sprawdź odblokowanie i priorytety"
-    description: "Po osiągnięciu poziomu kandydata z unlocks.yaml potwierdź dostępność Twierdzy i zanotuj priorytet startowy."
-    params: {unlock_level_candidate: 25}   # kandydat z unlocks.yaml (unverified)
+    name: "Twierdza (25 lvl): Skarbiec, Kopalnia 1 lvl i priorytety"
+    description: "Po odblokowaniu Twierdzy na 25 lvl: Skarbiec na start do zbierania surowców / miejsca w ekwipunku (zalecany min. 15 lvl), Kopalnia Klejnotów na 1 poziomie (kryształy niskiego poziomu), Twierdza = Kwatery Robotników, Chata Drwala i Kamieniołom kilka poziomów niżej; Mur/Łucznicy/Magowie na 1 lvl."
+    params: {unlock_level: 25}   # confirmed
     facts: [unlock.fortress.min_level, fortress.priority_rules]
     variants:
       eco:
         priority: 2
         order: 5
         spend: {mushroom_policy: none, gold_policy: hold}
-        rationale: "Traktuj próg jako niezweryfikowany; po odblokowaniu zaplanuj kolejność bez wydawania grzybów."
+        rationale: "Bez wydawania grzybów: Twierdza i Kwatery równo, Skarbiec pod surowce, Kopalnia Klejnotów max na 1 poziomie na start (pod kryształy niskiego poziomu). Kuźnia dopiero gdy nie da się najeżdżać jednym wojownikiem (ulepszać tylko Wojowników)."
         completion: {check: manual}
         next: s2_t06_stage_exit
       f2p:
         priority: 2
         order: 5
         spend: {mushroom_policy: free_only, gold_policy: hold}
-        rationale: "Darmowy start Twierdzy; zasady priorytetów do uzupełnienia po weryfikacji źródeł."
+        rationale: "Darmowy start Twierdzy: Skarbiec na start pod surowce, Kopalnia Klejnotów na 1 lvl do czasu zbliżenia się do Wieży, Akademia powoli (nie podczas eventu EXP)."
         completion: {check: manual}
         next: s2_t06_stage_exit
       premium:
         priority: 1
         order: 5
         spend: {mushroom_policy: roi_positive_only, gold_policy: buy_if_threshold, gold_threshold: null}
-        rationale: "Przyspieszenie tylko po zweryfikowaniu zasad priorytetów Twierdzy i policzeniu ROI."
+        rationale: "Opcjonalny Pakiet Twierdzy (25 lvl, do 100 lvl: 325 grzybów, XP, 100 000 drewna, 50 000 kamienia, 39,99 zł). Trzymaj Kopalnię Klejnotów na 1 lvl na start i ulepszaj Skarbiec pod surowce; dalsze przyspieszenia tylko przy dodatnim ROI (TODO_VERIFY)."
         completion: {check: manual}
         next: s2_t06_stage_exit
 
@@ -173,7 +173,7 @@ tasks:
   - code: s2_t06_stage_exit
     category: "Rozwój"
     name: "Warunek wyjścia z etapu 10-25"
-    description: "Potwierdź osiągnięcie poziomu 25 oraz gotowość do kolejnego etapu."
+    description: "Potwierdź osiągnięcie poziomu 25, start Twierdzy, stałe zwiększanie klasera oraz pamięć o zwiększaniu aury w toalecie (po jej odblokowaniu)."
     params: {target_level: 25}
     facts: []
     variants:
@@ -195,6 +195,6 @@ tasks:
         priority: 1
         order: 6
         spend: {mushroom_policy: none, gold_policy: hold}
-        rationale: "Wyjście wymaga poziomu 25, sprawdzenia Twierdzy i zamknięcia budżetu grzybów etapu."
+        rationale: "Wyjście wymaga poziomu 25, sprawdzenia Twierdzy (ew. Pakiet Twierdzy) i zamknięcia budżetu grzybów etapu."
         completion: {all: [{field: character.level, op: ">=", value: "{{params.target_level}}"}, {task_done: s2_t05_fortress_check}, {check: manual}]}
         next: null

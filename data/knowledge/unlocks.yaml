@@ -10,8 +10,8 @@ defaults:
 
 unlocks:
   # Lochy - klucze
-  - {mechanic: dungeon_1, label: "1. loch (wyprawa)", min_level: 10, status: unverified, source_note: "do potwierdzenia w grze"}
-  - {mechanic: dungeon_2, label: "2. loch (wyprawa)", min_level: 20}
+  - {mechanic: dungeon_1, label: "1. loch (wyprawa)", min_level: 10, status: confirmed, source_type: in_game, source_note: "Potwierdzone ze zrzutu: Lochy - klucze (Poziom 10 -> 1. lochy / wyprawa)", verified_at: "2026-12-19"}
+  - {mechanic: dungeon_2, label: "2. loch (wyprawa)", min_level: 20, status: confirmed, source_note: "Potwierdzone ze zrzutu: Lochy - klucze (Poziom 20 -> 2. lochy / wyprawa)", verified_at: "2026-12-19"}
   - {mechanic: dungeon_3, label: "3. loch (wyprawa)", min_level: 30}
   - {mechanic: dungeon_4, label: "4. loch (wyprawa)", min_level: 40}
   - {mechanic: dungeon_5, label: "5. loch (wyprawa)", min_level: 50, status: unverified, source_note: "do potwierdzenia w grze"}
@@ -34,7 +34,7 @@ unlocks:
       - {type: building_level, building: gem_mine, min: 10}
 
   # Inne
-  - {mechanic: fortress, label: "Twierdza", min_level: 25}
+  - {mechanic: fortress, label: "Twierdza", min_level: 25, status: confirmed, source_url: "https://sfporadnik.pl/fortress.php", source_note: "Potwierdzone ze zrzutu oraz sfporadnik.pl/fortress.php", verified_at: "2026-12-19"}
   - {mechanic: epic_items_in_shops, label: "Epickie przedmioty w sklepach", min_level: 50, status: unverified, source_note: "do potwierdzenia w grze"}
   - {mechanic: witch, label: "Wiedźma", min_level: 66}
   - {mechanic: pets, label: "Pupile (wyprawa)", min_level: 75}

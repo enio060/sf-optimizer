@@ -1,6 +1,5 @@
 # Fakty używane przez poradniki (data/guides/*.yaml).
 # Nie wymyślaj wartości z gry: brakujące liczby pozostają null ze statusem unverified.
-# Wyjątek: unlock.dungeon_1.min_level = 10 jako kandydat z data/knowledge/unlocks.yaml.
 
 defaults:
   game_version: unknown
@@ -12,67 +11,98 @@ defaults:
 
 facts:
   - key: class.pve_tier
-    value: null
-    status: unverified
-    source_type: other
-    source_note: "do uzupełnienia"
+    value:
+      patch: "v30.7"
+      tiers:
+        A: null   # TODO_VERIFY: dokładna lista klas ze źródła S&F Tavern (patch v30.7)
+        B: null   # TODO_VERIFY: dokładna lista klas ze źródła S&F Tavern (patch v30.7)
+        C: null   # TODO_VERIFY: dokładna lista klas ze źródła S&F Tavern (patch v30.7)
+      notes:
+        pve_impact: "Klasa jest modyfikatorem strategii PvE, nie jej podstawą; różnice między tierami są niewielkie."
+        f2p_note: "Dla graczy F2P wybór klasy ma mniejsze znaczenie."
+        cost_note: "Skrytobójca jest najdroższy w utrzymaniu/rozwijaniu ze względu na konieczność posiadania 2 broni."
+        known_bugs: ["Nekromanta", "Bard", "Druid"]
+    status: confirmed
+    source_type: community
+    source_note: "S&F Tavern - PvE Class tierlist (patch v30.7, 22.07.2026)"
+    verified_at: "2026-12-19"
 
   - key: class.main_stats
     value: null
     status: unverified
     source_type: other
     source_note: "do uzupełnienia"
+    verified_at: null
 
   - key: tavern.quest_rules
     value: null
     status: unverified
     source_type: other
     source_note: "do uzupełnienia"
+    verified_at: null
 
   - key: guild.bonus_rules
-    value: null
-    status: unverified
-    source_type: other
-    source_note: "do uzupełnienia"
+    value: "Ulepszenia w gildii: Skarbiec (bonus do złota) i Trener (bonus do EXP) sumują się z wpłat członków."
+    status: confirmed
+    source_type: community
+    source_url: "https://sfporadnik.pl/guild.php"
+    source_note: "Potwierdzone na podstawie sfporadnik.pl/guild.php"
+    verified_at: "2026-12-19"
 
   - key: guild.open_slots_rules
     value: null
     status: unverified
     source_type: other
     source_note: "do uzupełnienia"
+    verified_at: null
 
   - key: shop.refresh_rules
     value: null
     status: unverified
     source_type: other
     source_note: "do uzupełnienia"
+    verified_at: null
 
   - key: equipment.upgrade_value
     value: null
     status: unverified
     source_type: other
     source_note: "do uzupełnienia"
+    verified_at: null
 
   - key: unlock.dungeon_1.min_level
     value: 10
-    status: unverified
-    source_type: other
-    source_note: "do uzupełnienia (kandydat z data/knowledge/unlocks.yaml)"
+    status: confirmed
+    source_type: in_game
+    source_note: "Potwierdzone ze zrzutu: Lochy - klucze (Poziom 10 -> 1. lochy / wyprawa)"
+    verified_at: "2026-12-19"
 
   - key: unlock.dungeon_2.min_level
     value: 20
-    status: unverified
-    source_type: other
-    source_note: "do uzupełnienia (kandydat z data/knowledge/unlocks.yaml)"
+    status: confirmed
+    source_type: in_game
+    source_note: "Potwierdzone ze zrzutu: Lochy - klucze (Poziom 20 -> 2. lochy / wyprawa)"
+    verified_at: "2026-12-19"
 
   - key: unlock.fortress.min_level
     value: 25
-    status: unverified
-    source_type: other
-    source_note: "do uzupełnienia (kandydat z data/knowledge/unlocks.yaml)"
+    status: confirmed
+    source_type: community
+    source_url: "https://sfporadnik.pl/fortress.php"
+    source_note: "Potwierdzone ze zrzutu oraz sfporadnik.pl/fortress.php"
+    verified_at: "2026-12-19"
 
   - key: fortress.priority_rules
-    value: null
-    status: unverified
-    source_type: other
-    source_note: "do uzupełnienia"
+    value:
+      - "Twierdza i Kwatery Robotników utrzymywać na tym samym poziomie; Chata Drwala i Kamieniołom kilka poziomów niżej niż Twierdza."
+      - "Skarbiec na początku bardzo ważny do zbierania surowców / miejsca w ekwipunku (zalecany min. 15 lvl; po max Twierdzy ulepszać podczas eventów EXP)."
+      - "Kopalnia Klejnotów na 1 poziomie (żeby zdobywać kryształy niskiego poziomu) do czasu zbliżenia się do Wieży -> potem 10 -> po pauzie w lochach 25."
+      - "Koszary ważne do najazdów; Kuźnia dopiero gdy nie da się najeżdżać jednym wojownikiem (wtedy ulepszać tylko Wojowników)."
+      - "Mur, Łucznicy i Magowie na 1 poziomie (tylko pod odblokowanie Kuźni)."
+      - "Akademia powoli, max po max Twierdzy i Kwaterach (nie podczas eventu EXP)."
+      - "Zastrzeżenie: wzmianka o limicie 20 na sfporadnik.pl/fortress.php traktowana jako archaiczna względem nowszych patchy."
+    status: confirmed
+    source_type: community
+    source_url: "https://sfporadnik.pl/fortress.php"
+    source_note: "Potwierdzone na podstawie sfporadnik.pl/fortress.php (z zastrzeżeniem o archaicznym limicie 20)"
+    verified_at: "2026-12-19"
