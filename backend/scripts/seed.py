@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB_PATH = ROOT / "sf.db"
 UNLOCKS_PATH = ROOT / "data" / "knowledge" / "unlocks.yaml"
 FACTS_PATH = ROOT / "data" / "knowledge" / "facts.yaml"
-STAGE_PATH = ROOT / "data" / "guides" / "stage_01_10.yaml"
+GUIDES_DIR = ROOT / "data" / "guides"
 
 VARIANTS = ("eco", "f2p", "premium")
 
@@ -138,7 +138,7 @@ def seed_database(
     *,
     unlocks_path: Path = UNLOCKS_PATH,
     facts_path: Path = FACTS_PATH,
-    stage_path: Path = STAGE_PATH,
+    guides_dir: Path = GUIDES_DIR,
 ) -> None:
     if db_path is None:
         env_path = os.environ.get("SF_DB_PATH")
@@ -150,7 +150,10 @@ def seed_database(
         if facts_path.exists()
         else {}
     )
-    stage_data = yaml.safe_load(stage_path.read_text(encoding="utf-8"))
+    stage_files = sorted(guides_dir.glob("stage_*.yaml"))
+    stages_data = [
+        yaml.safe_load(path.read_text(encoding="utf-8")) for path in stage_files
+    ]
 
     conn = sqlite3.connect(db_path)
     conn.execute("PRAGMA foreign_keys = ON;")
@@ -271,94 +274,100 @@ def seed_database(
                     status=status,
                 )
 
-            # 4. guide_stage (najpierw NULL w next_stage_id, żeby nie złamać FK)
-            st = stage_data["stage"]
-            stage_id = st["code"]
-            stage_sort_order = int(st.get("sort_order", st["min_level"]))
+            # 4. guide_stage + guide_task (wszystkie pliki stage_*.yaml)
+            #    Najpierw NULL w next_stage_id, żeby nie złamać FK niezależnie od kolejności plików.
+            next_links: list[tuple[str, str]] = []
+            for stage_data in stages_data:
+                st = stage_data["stage"]
+                stage_id = st["code"]
+                stage_sort_order = int(st.get("sort_order", st["min_level"]))
 
-            conn.execute(
-                """
-                INSERT INTO guide_stage (
-                    id, code, name, min_level, max_level, sort_order, next_stage_id, status
+                conn.execute(
+                    """
+                    INSERT INTO guide_stage (
+                        id, code, name, min_level, max_level, sort_order, next_stage_id, status
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, NULL, ?)
+                    ON CONFLICT(code) DO UPDATE SET
+                        name = excluded.name,
+                        min_level = excluded.min_level,
+                        max_level = excluded.max_level,
+                        sort_order = excluded.sort_order,
+                        status = excluded.status
+                    """,
+                    (
+                        stage_id,
+                        st["code"],
+                        st["name"],
+                        st["min_level"],
+                        st["max_level"],
+                        stage_sort_order,
+                        st.get("status", "unverified"),
+                    ),
                 )
-                VALUES (?, ?, ?, ?, ?, ?, NULL, ?)
-                ON CONFLICT(code) DO UPDATE SET
-                    name = excluded.name,
-                    min_level = excluded.min_level,
-                    max_level = excluded.max_level,
-                    sort_order = excluded.sort_order,
-                    status = excluded.status
-                """,
-                (
-                    stage_id,
-                    st["code"],
-                    st["name"],
-                    st["min_level"],
-                    st["max_level"],
-                    stage_sort_order,
-                    st.get("status", "unverified"),
-                ),
-            )
-            row = conn.execute(
-                "SELECT id FROM guide_stage WHERE code = ?", (st["code"],)
-            ).fetchone()
-            if row is None:
-                raise RuntimeError(f"Brak guide_stage dla code={st['code']}")
-            stage_id = row[0]
+                row = conn.execute(
+                    "SELECT id FROM guide_stage WHERE code = ?", (st["code"],)
+                ).fetchone()
+                if row is None:
+                    raise RuntimeError(f"Brak guide_stage dla code={st['code']}")
+                stage_id = row[0]
 
-            # 5. guide_task -> 3 wiersze na zadanie (eco / f2p / premium)
-            for task in stage_data.get("tasks", []):
-                params = task.get("params") or {}
-                variants = task.get("variants") or {}
-                for var in VARIANTS:
-                    vdata = variants.get(var)
-                    if not vdata:
-                        continue
-                    completion = render_params(
-                        copy.deepcopy(vdata.get("completion")), params
-                    )
-                    task_id = f"{st['code']}_{task['code']}_{var}"
-                    conn.execute(
-                        """
-                        INSERT INTO guide_task (
-                            id, stage_id, task_code, variant, category, name, description,
-                            priority, sort_order, rationale, spend_json, completion_json,
-                            next_task_code, fact_keys_json
+                next_code = st.get("next_stage")
+                if next_code:
+                    next_links.append((stage_id, next_code))
+
+                # 5. guide_task -> 3 wiersze na zadanie (eco / f2p / premium)
+                for task in stage_data.get("tasks", []):
+                    params = task.get("params") or {}
+                    variants = task.get("variants") or {}
+                    for var in VARIANTS:
+                        vdata = variants.get(var)
+                        if not vdata:
+                            continue
+                        completion = render_params(
+                            copy.deepcopy(vdata.get("completion")), params
                         )
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        ON CONFLICT(stage_id, task_code, variant) DO UPDATE SET
-                            category = excluded.category,
-                            name = excluded.name,
-                            description = excluded.description,
-                            priority = excluded.priority,
-                            sort_order = excluded.sort_order,
-                            rationale = excluded.rationale,
-                            spend_json = excluded.spend_json,
-                            completion_json = excluded.completion_json,
-                            next_task_code = excluded.next_task_code,
-                            fact_keys_json = excluded.fact_keys_json
-                        """,
-                        (
-                            task_id,
-                            stage_id,
-                            task["code"],
-                            var,
-                            task["category"],
-                            task["name"],
-                            task["description"],
-                            vdata.get("priority", 1),
-                            vdata.get("order", 0),
-                            vdata.get("rationale", ""),
-                            json.dumps(vdata.get("spend", {}), ensure_ascii=False),
-                            json.dumps(completion, ensure_ascii=False),
-                            vdata.get("next"),
-                            json.dumps(task.get("facts", []), ensure_ascii=False),
-                        ),
-                    )
+                        task_id = f"{st['code']}_{task['code']}_{var}"
+                        conn.execute(
+                            """
+                            INSERT INTO guide_task (
+                                id, stage_id, task_code, variant, category, name, description,
+                                priority, sort_order, rationale, spend_json, completion_json,
+                                next_task_code, fact_keys_json
+                            )
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            ON CONFLICT(stage_id, task_code, variant) DO UPDATE SET
+                                category = excluded.category,
+                                name = excluded.name,
+                                description = excluded.description,
+                                priority = excluded.priority,
+                                sort_order = excluded.sort_order,
+                                rationale = excluded.rationale,
+                                spend_json = excluded.spend_json,
+                                completion_json = excluded.completion_json,
+                                next_task_code = excluded.next_task_code,
+                                fact_keys_json = excluded.fact_keys_json
+                            """,
+                            (
+                                task_id,
+                                stage_id,
+                                task["code"],
+                                var,
+                                task["category"],
+                                task["name"],
+                                task["description"],
+                                vdata.get("priority", 1),
+                                vdata.get("order", 0),
+                                vdata.get("rationale", ""),
+                                json.dumps(vdata.get("spend", {}), ensure_ascii=False),
+                                json.dumps(completion, ensure_ascii=False),
+                                vdata.get("next"),
+                                json.dumps(task.get("facts", []), ensure_ascii=False),
+                            ),
+                        )
 
-            # 6. Powiązanie next_stage_id dopiero po upewnieniu się, że etap docelowy istnieje
-            next_code = st.get("next_stage")
-            if next_code:
+            # 6. Powiązanie next_stage_id dopiero po zapisaniu wszystkich etapów
+            for stage_id, next_code in next_links:
                 exists = conn.execute(
                     "SELECT 1 FROM guide_stage WHERE id = ?", (next_code,)
                 ).fetchone()

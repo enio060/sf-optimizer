@@ -14,11 +14,21 @@ router = APIRouter(prefix="/guides", tags=["guides"])
 Variant = Literal["eco", "f2p", "premium"]
 
 
-@router.get("/{stage_code}")
-def get_guide(
+def _list_stages(conn: sqlite3.Connection) -> list[dict]:
+    rows = conn.execute(
+        """
+        SELECT id, code, name, min_level, max_level, sort_order, next_stage_id, status
+        FROM guide_stage
+        ORDER BY sort_order ASC, min_level ASC, code ASC
+        """
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def _build_guide_response(
+    conn: sqlite3.Connection,
     stage_code: str,
-    variant: Variant = Query(default="eco"),
-    conn: sqlite3.Connection = Depends(get_db),
+    variant: Variant,
 ) -> dict:
     stage = conn.execute(
         "SELECT * FROM guide_stage WHERE code = ?",
@@ -117,9 +127,33 @@ def get_guide(
             "next_stage_id": stage["next_stage_id"],
             "status": stage["status"],
         },
+        "stages": _list_stages(conn),
         "variant": variant,
         "tasks_count": len(tasks),
         "warnings": stage_warnings,
         "warnings_summary": warnings_summary,
         "tasks": tasks,
     }
+
+
+@router.get("")
+def get_guide_default_or_selected(
+    stage: str | None = Query(default=None),
+    variant: Variant = Query(default="eco"),
+    conn: sqlite3.Connection = Depends(get_db),
+) -> dict:
+    if stage is None:
+        stages = _list_stages(conn)
+        if not stages:
+            raise HTTPException(status_code=404, detail="No guide stages found")
+        stage = stages[0]["code"]
+    return _build_guide_response(conn, stage, variant)
+
+
+@router.get("/{stage_code}")
+def get_guide(
+    stage_code: str,
+    variant: Variant = Query(default="eco"),
+    conn: sqlite3.Connection = Depends(get_db),
+) -> dict:
+    return _build_guide_response(conn, stage_code, variant)

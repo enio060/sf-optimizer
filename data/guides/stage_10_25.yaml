@@ -1,0 +1,200 @@
+# =====================================================================
+# Etap 10-25 - szkielet poradnika w trzech wariantach (ECO / F2P / PREMIUM)
+# Treść oparta wyłącznie na materiałach projektu (unlocks.yaml i stage_01_10.yaml).
+# Nie wymyślono żadnych nowych liczb z gry: wartości progowe to null / TODO_VERIFY,
+# a poziomy odblokowań pochodzą jako kandydaci z data/knowledge/unlocks.yaml.
+# =====================================================================
+
+schema_version: 1
+
+stage:
+  code: stage_10_25
+  name: "Rozwój: poziomy 10-25"
+  min_level: 10
+  max_level: 25
+  next_stage: null
+  status: unverified
+  goal:
+    eco:     "Przejść od poziomu 10 do 25 przy minimalnych wydatkach, pilnując gildii, polityki złota i progów odblokowań."
+    f2p:     "Rozwijać postać wyłącznie na darmowych zasobach, maksymalizując bonusy gildii i przygotowując się do Twierdzy."
+    premium: "Skrócić czas dojścia do poziomu 25, wydając grzyby tylko przy dodatnim ROI i określonym limicie dziennym."
+
+tasks:
+  # -------------------------------------------------------------------
+  - code: s2_t01_guild_control
+    category: "Gildia"
+    name: "Kontrola gildii i bonusów"
+    description: "Zweryfikuj, czy obecna gildia nadal daje wystarczające bonusy Trenera i Skarbca oraz czy ma aktywne miejsca."
+    params: {trainer_min: null, skarbiec_min: null}   # TODO_VERIFY
+    facts: [guild.bonus_rules, guild.open_slots_rules]
+    variants:
+      eco:
+        priority: 1
+        order: 1
+        spend: {mushroom_policy: none, gold_policy: hold}
+        rationale: "Utrzymuj gildię o korzystnych bonusach bez ponoszenia kosztów w grzybach; progi docelowe do uzupełnienia."
+        completion: {check: manual}
+        next: s2_t02_dungeon_1_and_2
+      f2p:
+        priority: 1
+        order: 1
+        spend: {mushroom_policy: none, gold_policy: hold}
+        rationale: "W F2P bonusy gildii pozostają główną przewagą bez płacenia; jeśli gildia stoi w miejscu, poszukaj lepszej."
+        completion: {check: manual}
+        next: s2_t02_dungeon_1_and_2
+      premium:
+        priority: 2
+        order: 1
+        spend: {mushroom_policy: roi_positive_only, gold_policy: hold}
+        rationale: "Skontroluj gildię równolegle z przyspieszaniem karczmy; nie blokuj wydatków ROI na czekanie na idealną gildię."
+        completion: {check: manual}
+        next: s2_t02_dungeon_1_and_2
+
+  # -------------------------------------------------------------------
+  - code: s2_t02_dungeon_1_and_2
+    category: "Lochy"
+    name: "Lochy: 1. loch oraz kandydat 2. lochu"
+    description: "Monitoruj postęp w 1. lochu oraz sprawdź dostępność 2. lochu po osiągnięciu poziomu kandydata z unlocks.yaml."
+    params: {dungeon_1_candidate: 10, dungeon_2_candidate: 20}   # kandydaci z unlocks.yaml (unverified)
+    facts: [unlock.dungeon_1.min_level, unlock.dungeon_2.min_level]
+    variants:
+      eco:
+        priority: 2
+        order: 2
+        spend: {mushroom_policy: none, gold_policy: hold}
+        rationale: "Podejmuj próby wyłącznie bez wydatków, traktując progi poziomów jako niezweryfikowane do potwierdzenia w grze."
+        completion: {check: manual}
+        next: s2_t03_gold_and_equipment_policy
+      f2p:
+        priority: 2
+        order: 2
+        spend: {mushroom_policy: free_only, gold_policy: hold}
+        rationale: "Wykorzystuj tylko darmowe próby; nie planuj progresu w oparciu o niezweryfikowane szanse powodzenia."
+        completion: {check: manual}
+        next: s2_t03_gold_and_equipment_policy
+      premium:
+        priority: 1
+        order: 2
+        spend: {mushroom_policy: roi_positive_only, roi_threshold: null, gold_policy: hold}
+        rationale: "Dodatkowe próby lub przyspieszenie tylko gdy policzony zysk czasu/EXP uzasadnia koszt (próg TODO_VERIFY)."
+        completion: {check: manual}
+        next: s2_t03_gold_and_equipment_policy
+
+  # -------------------------------------------------------------------
+  - code: s2_t03_gold_and_equipment_policy
+    category: "Ekwipunek"
+    name: "Polityka złota i wymiany ekwipunku (10-25)"
+    description: "Podejmuj decyzje zakupowe zgodnie z progiem zysku statystyk i nie odświeżaj sklepów bez uzasadnienia."
+    facts: [shop.refresh_rules, equipment.upgrade_value, class.main_stats]
+    variants:
+      eco:
+        priority: 1
+        order: 3
+        spend: {mushroom_policy: none, gold_policy: buy_if_threshold, gold_threshold: null}
+        rationale: "Kupuj tylko wtedy, gdy zysk statystyki na koszt przekracza próg (TODO_VERIFY); nie wymieniaj całego zestawu naraz."
+        completion: {check: manual}
+        next: s2_t04_tavern_to_25
+      f2p:
+        priority: 1
+        order: 3
+        spend: {mushroom_policy: none, gold_policy: hold}
+        rationale: "Zachowaj złoto na faktyczne skoki mocy i nie wydawaj go na krótkotrwałe przedmioty."
+        completion: {check: manual}
+        next: s2_t04_tavern_to_25
+      premium:
+        priority: 2
+        order: 3
+        spend: {mushroom_policy: roi_positive_only, gold_policy: buy_freely, gold_threshold: null}
+        rationale: "Dopuszczalna częstsza wymiana ekwipunku za złoto i selektywne odświeżenia za grzyby wyłącznie przy dodatnim ROI."
+        completion: {check: manual}
+        next: s2_t04_tavern_to_25
+
+  # -------------------------------------------------------------------
+  - code: s2_t04_tavern_to_25
+    category: "Rozwój"
+    name: "Karczma i tempo rozwoju do poziomu 25"
+    description: "Kontynuuj zadania w karczmie zgodnie z priorytetem EXP/złoto aż do osiągnięcia poziomu 25."
+    params: {target_level: 25}
+    facts: [tavern.quest_rules]
+    variants:
+      eco:
+        priority: 2
+        order: 4
+        spend: {mushroom_policy: roi_positive_only, roi_threshold: null, gold_policy: hold}
+        rationale: "Wydawaj grzyby tylko gdy zysk EXP/złota przewyższa koszt (próg do uzupełnienia po weryfikacji mechaniki)."
+        completion: {field: character.level, op: ">=", value: "{{params.target_level}}"}
+        next: s2_t05_fortress_check
+      f2p:
+        priority: 1
+        order: 4
+        spend: {mushroom_policy: free_only, gold_policy: hold}
+        rationale: "Planuj zadania pod naturalną regenerację i dostępny czas, bez budżetu płatnych grzybów."
+        completion: {field: character.level, op: ">=", value: "{{params.target_level}}"}
+        next: s2_t05_fortress_check
+      premium:
+        priority: 1
+        order: 4
+        spend: {mushroom_policy: spend_to_accelerate, daily_mushroom_cap: null, gold_policy: hold}
+        rationale: "Przyspieszaj drogę do poziomu 25 w ramach dziennego limitu grzybów (TODO_VERIFY)."
+        completion: {field: character.level, op: ">=", value: "{{params.target_level}}"}
+        next: s2_t05_fortress_check
+
+  # -------------------------------------------------------------------
+  - code: s2_t05_fortress_check
+    category: "Twierdza"
+    name: "Twierdza: sprawdź odblokowanie i priorytety"
+    description: "Po osiągnięciu poziomu kandydata z unlocks.yaml potwierdź dostępność Twierdzy i zanotuj priorytet startowy."
+    params: {unlock_level_candidate: 25}   # kandydat z unlocks.yaml (unverified)
+    facts: [unlock.fortress.min_level, fortress.priority_rules]
+    variants:
+      eco:
+        priority: 2
+        order: 5
+        spend: {mushroom_policy: none, gold_policy: hold}
+        rationale: "Traktuj próg jako niezweryfikowany; po odblokowaniu zaplanuj kolejność bez wydawania grzybów."
+        completion: {check: manual}
+        next: s2_t06_stage_exit
+      f2p:
+        priority: 2
+        order: 5
+        spend: {mushroom_policy: free_only, gold_policy: hold}
+        rationale: "Darmowy start Twierdzy; zasady priorytetów do uzupełnienia po weryfikacji źródeł."
+        completion: {check: manual}
+        next: s2_t06_stage_exit
+      premium:
+        priority: 1
+        order: 5
+        spend: {mushroom_policy: roi_positive_only, gold_policy: buy_if_threshold, gold_threshold: null}
+        rationale: "Przyspieszenie tylko po zweryfikowaniu zasad priorytetów Twierdzy i policzeniu ROI."
+        completion: {check: manual}
+        next: s2_t06_stage_exit
+
+  # -------------------------------------------------------------------
+  - code: s2_t06_stage_exit
+    category: "Rozwój"
+    name: "Warunek wyjścia z etapu 10-25"
+    description: "Potwierdź osiągnięcie poziomu 25 oraz gotowość do kolejnego etapu."
+    params: {target_level: 25}
+    facts: []
+    variants:
+      eco:
+        priority: 1
+        order: 6
+        spend: {mushroom_policy: none, gold_policy: hold}
+        rationale: "Wyjście wymaga poziomu 25 oraz potwierdzenia polityki złota i ekwipunku."
+        completion: {all: [{field: character.level, op: ">=", value: "{{params.target_level}}"}, {task_done: s2_t03_gold_and_equipment_policy}]}
+        next: null
+      f2p:
+        priority: 1
+        order: 6
+        spend: {mushroom_policy: none, gold_policy: hold}
+        rationale: "Wyjście wymaga poziomu 25 oraz aktualnej kontroli gildii."
+        completion: {all: [{field: character.level, op: ">=", value: "{{params.target_level}}"}, {task_done: s2_t01_guild_control}]}
+        next: null
+      premium:
+        priority: 1
+        order: 6
+        spend: {mushroom_policy: none, gold_policy: hold}
+        rationale: "Wyjście wymaga poziomu 25, sprawdzenia Twierdzy i zamknięcia budżetu grzybów etapu."
+        completion: {all: [{field: character.level, op: ">=", value: "{{params.target_level}}"}, {task_done: s2_t05_fortress_check}, {check: manual}]}
+        next: null
