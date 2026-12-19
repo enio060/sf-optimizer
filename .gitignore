@@ -1,0 +1,20 @@
+﻿# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.db-journal
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.env
+.env.*
+
+*.exe
+db/Antigravity-x64.exe

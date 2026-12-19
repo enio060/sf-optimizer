@@ -1,0 +1,245 @@
+# =====================================================================
+# Etap 1-10 - szkielet poradnika w trzech wariantach (ECO / F2P / PREMIUM)
+# Ładowany przez backend/scripts/seed.py do tabel guide_stage + guide_task
+# (jedno zadanie logiczne -> 3 wiersze, po jednym na wariant).
+#
+# STATUS TREŚCI: wszystko poniżej to SZKIELET (status: unverified).
+#  * Nie ma tu zweryfikowanych liczb gry. Wartości oznaczone `null` lub
+#    `TODO_VERIFY` trzeba uzupełnić podczas seedowania bazy.
+#  * Jedyne liczby spoza TODO pochodzą z Twoich materiałów:
+#      - Trener 5 / Skarbiec 4 (przykład z promptu, konfigurowalne)
+#      - poziom 10 -> 1. loch (zrzut bez źródła, więc unverified)
+#
+# FORMAT WARUNKU UKOŃCZENIA (completion):
+#   {field: "<ścieżka w CharacterSnapshot>", op: ">=|<=|==|is_set", value: <liczba|tekst>}
+#   albo {check: manual} gdy nie da się potwierdzić z danych (gracz odhacza ręcznie).
+#   Wartości w {{params.x}} są podstawiane z sekcji `params` zadania.
+#
+# FORMAT WYDATKÓW (spend):
+#   mushroom_policy: none | free_only | roi_positive_only | spend_to_accelerate
+#   gold_policy:     hold | buy_if_threshold | buy_freely
+#   *_threshold:     null = do uzupełnienia po zweryfikowaniu mechanik
+# =====================================================================
+
+schema_version: 1
+
+stage:
+  code: stage_01_10
+  name: "Start: poziomy 1-10"
+  min_level: 1
+  max_level: 10
+  next_stage: stage_10_25
+  status: unverified
+  goal:
+    eco:     "Dojść do poziomu 10 bez marnowania zasobów i z gotowym planem zakupów na poziom 10."
+    f2p:     "Dojść do poziomu 10 wyłącznie na darmowych zasobach i wejść do dobrej gildii."
+    premium: "Dojść do poziomu 10 jak najszybciej, wydając grzyby tylko tam, gdzie zysk czasu jest wymierny."
+
+tasks:
+  # -------------------------------------------------------------------
+  - code: t01_class_and_stats
+    category: "Rozwój"
+    name: "Klasa i statystyki główne"
+    description: "Potwierdź wybraną klasę i sprawdź, które statystyki są główne dla tej klasy."
+    facts: [class.pve_tier, class.main_stats]
+    variants:
+      eco:
+        priority: 2
+        order: 1
+        spend: {mushroom_policy: none, gold_policy: hold}
+        rationale: "Klasa jest modyfikatorem strategii, nie jej podstawą (tierlista v30.7: różnice niewielkie). Decyzję podejmij raz i nic nie wydawaj."
+        completion: {field: character.class, op: is_set}
+        next: t02_tavern_quests
+      f2p:
+        priority: 2
+        order: 1
+        spend: {mushroom_policy: free_only, gold_policy: hold}
+        rationale: "Tierlista v30.7 podaje, że wybór klasy ma mniejsze znaczenie dla F2P, więc preferuj klasę, którą wygodnie się gra."
+        completion: {field: character.class, op: is_set}
+        next: t02_tavern_quests
+      premium:
+        priority: 1
+        order: 1
+        spend: {mushroom_policy: roi_positive_only, gold_policy: hold}
+        rationale: "Przy planowanych dużych wydatkach klasa i jej znane bugi (tierlista v30.7) wpływają na zwrot z inwestycji, więc sprawdź je zanim zaczniesz wydawać."
+        completion: {field: character.class, op: is_set}
+        next: t02_tavern_quests
+
+  # -------------------------------------------------------------------
+  - code: t02_tavern_quests
+    category: "Rozwój"
+    name: "Zadania w karczmie do poziomu 10"
+    description: "Wykonuj zadania karczmy wybierając je zgodnie z celem (EXP lub złoto)."
+    params: {target_level: 10}
+    facts: [tavern.quest_rules]
+    variants:
+      eco:
+        priority: 1
+        order: 2
+        spend: {mushroom_policy: roi_positive_only, roi_threshold: null, gold_policy: hold}
+        rationale: "Grzyby na karczmę tylko gdy policzony zysk EXP/złota przewyższa koszt (próg do uzupełnienia po weryfikacji mechaniki)."
+        completion: {field: character.level, op: ">=", value: "{{params.target_level}}"}
+        next: t03_find_guild
+      f2p:
+        priority: 1
+        order: 2
+        spend: {mushroom_policy: free_only, gold_policy: hold}
+        rationale: "Tylko darmowe zasoby; plan zadań układaj pod naturalną regenerację i dostępny czas, nie pod budżet grzybów."
+        completion: {field: character.level, op: ">=", value: "{{params.target_level}}"}
+        next: t03_find_guild
+      premium:
+        priority: 1
+        order: 2
+        spend: {mushroom_policy: spend_to_accelerate, daily_mushroom_cap: null, gold_policy: hold}
+        rationale: "Grzyby służą skróceniu czasu dojścia do poziomu 10. Każdy wydatek musi mieć policzony zysk (EXP lub czas) i limit dzienny."
+        completion: {field: character.level, op: ">=", value: "{{params.target_level}}"}
+        next: t03_find_guild
+
+  # -------------------------------------------------------------------
+  - code: t03_find_guild
+    category: "Gildia"
+    name: "Znajdź i oceń gildię"
+    description: "Znajdź gildię z odpowiednim poziomem Trenera i Skarbca oraz wolnym miejscem."
+    params: {trainer_min: 5, skarbiec_min: 4}     # przykład z promptu; konfigurowalne
+    facts: [guild.bonus_rules, guild.open_slots_rules]
+    variants:
+      eco:
+        priority: 1
+        order: 3
+        spend: {mushroom_policy: none, gold_policy: hold}
+        rationale: "Bonusy gildii obniżają koszt progresu, więc to jedno z najtańszych usprawnień. Wymagaj progów z params."
+        completion: {field: guild.trainer_level, op: ">=", value: "{{params.trainer_min}}"}
+        next: t04_gold_policy
+      f2p:
+        priority: 1
+        order: 3
+        spend: {mushroom_policy: none, gold_policy: hold}
+        rationale: "Dla F2P bonusy gildii to główne źródło przewagi bez płacenia. Jeśli brak gildii spełniającej progi, zaakceptuj niższe i ustaw przypomnienie o zmianie."
+        completion: {field: guild.trainer_level, op: ">=", value: "{{params.trainer_min}}"}
+        next: t04_gold_policy
+      premium:
+        priority: 2
+        order: 3
+        spend: {mushroom_policy: roi_positive_only, gold_policy: hold}
+        rationale: "HIPOTEZA do weryfikacji: gdy grzyby przyspieszają start, gildia jest ważna, ale nie blokuje reszty planu; nie czekaj z karczmą na idealną gildię."
+        completion: {field: guild.is_member, op: "==", value: true}
+        next: t04_gold_policy
+
+  # -------------------------------------------------------------------
+  - code: t04_gold_policy
+    category: "Ekwipunek"
+    name: "Polityka złota do poziomu 10"
+    description: "Zdecyduj, czy zachować złoto na optymalizację ekwipunku na poziomie 10, czy kupować wcześniej."
+    facts: [shop.refresh_rules, equipment.upgrade_value]
+    variants:
+      eco:
+        priority: 1
+        order: 4
+        spend: {mushroom_policy: none, gold_policy: hold}
+        rationale: "Zachowaj złoto do poziomu 10 i kupuj dopiero z wyliczeniem zysku. Wcześniejsze zakupy tylko gdy ich zwrot jest udokumentowany."
+        completion: {check: manual}
+        next: t05_equipment_review_lvl10
+      f2p:
+        priority: 1
+        order: 4
+        spend: {mushroom_policy: none, gold_policy: hold}
+        rationale: "Złoto to jedyny zasób, którym można poprawić ekwipunek bez płacenia. Nie trać go na przedmioty, które zaraz zostaną zastąpione."
+        completion: {check: manual}
+        next: t05_equipment_review_lvl10
+      premium:
+        priority: 2
+        order: 4
+        spend: {mushroom_policy: roi_positive_only, gold_policy: buy_if_threshold, gold_threshold: null}
+        rationale: "Złoto można wydawać wcześniej, jeśli zakup spełnia próg opłacalności (do uzupełnienia). Nie kupuj wszystkiego automatycznie."
+        completion: {check: manual}
+        next: t05_equipment_review_lvl10
+
+  # -------------------------------------------------------------------
+  - code: t05_equipment_review_lvl10
+    category: "Ekwipunek"
+    name: "Przegląd ekwipunku na poziomie 10"
+    description: "Porównaj posiadane przedmioty z dostępnymi, wymień tylko to, co daje wymierny zysk."
+    params: {review_level: 10}
+    facts: [equipment.upgrade_value, class.main_stats]
+    variants:
+      eco:
+        priority: 1
+        order: 5
+        spend: {mushroom_policy: none, gold_policy: buy_if_threshold, gold_threshold: null}
+        rationale: "Wymieniaj tylko przedmioty, których zysk statystyki na koszt przekracza próg. Nie zalecaj wymiany całości."
+        completion: {field: character.level, op: ">=", value: "{{params.review_level}}"}
+        next: t06_first_dungeon_check
+      f2p:
+        priority: 1
+        order: 5
+        spend: {mushroom_policy: none, gold_policy: buy_if_threshold, gold_threshold: null}
+        rationale: "Tylko za złoto. Jeśli żaden zakup nie przekracza progu, zachowaj złoto na kolejny etap."
+        completion: {field: character.level, op: ">=", value: "{{params.review_level}}"}
+        next: t06_first_dungeon_check
+      premium:
+        priority: 2
+        order: 5
+        spend: {mushroom_policy: roi_positive_only, gold_policy: buy_if_threshold, gold_threshold: null}
+        rationale: "Dopuszczalne dokupienie lepszych przedmiotów za grzyby, jeśli różnica statystyk uzasadnia koszt (wymaga policzenia ROI)."
+        completion: {field: character.level, op: ">=", value: "{{params.review_level}}"}
+        next: t06_first_dungeon_check
+
+  # -------------------------------------------------------------------
+  - code: t06_first_dungeon_check
+    category: "Lochy"
+    name: "Pierwszy loch: sprawdź dostępność"
+    description: "Po osiągnięciu poziomu odblokowania sprawdź, czy pierwszy loch jest dostępny."
+    params: {unlock_level_candidate: 10}          # unverified (zrzut bez źródła)
+    facts: [unlock.dungeon_1.min_level]
+    variants:
+      eco:
+        priority: 3
+        order: 6
+        spend: {mushroom_policy: none, gold_policy: hold}
+        rationale: "Dopóki poziom odblokowania jest niepotwierdzony, traktuj zadanie jako informacyjne. Podejmuj próby tylko bez wydatków."
+        completion: {check: manual}
+        next: t07_stage_exit
+      f2p:
+        priority: 3
+        order: 6
+        spend: {mushroom_policy: free_only, gold_policy: hold}
+        rationale: "Informacyjne: planuj pierwszy loch pod darmowe zasoby, bez zakładania powodzenia."
+        completion: {check: manual}
+        next: t07_stage_exit
+      premium:
+        priority: 2
+        order: 6
+        spend: {mushroom_policy: roi_positive_only, gold_policy: hold}
+        rationale: "Jeśli grzyby przyspieszają dojście do lochu, policz czy odblokowanie jest warte kosztu. Szanse powodzenia pokaż tylko z zweryfikowanych wzorów."
+        completion: {check: manual}
+        next: t07_stage_exit
+
+  # -------------------------------------------------------------------
+  - code: t07_stage_exit
+    category: "Rozwój"
+    name: "Warunek przejścia do etapu 10-25"
+    description: "Potwierdź, że etap jest zakończony."
+    params: {target_level: 10}
+    facts: []
+    variants:
+      eco:
+        priority: 1
+        order: 7
+        spend: {mushroom_policy: none, gold_policy: hold}
+        rationale: "Przejście wymaga poziomu docelowego oraz ukończenia przeglądu ekwipunku."
+        completion: {all: [{field: character.level, op: ">=", value: "{{params.target_level}}"}, {task_done: t05_equipment_review_lvl10}]}
+        next: null
+      f2p:
+        priority: 1
+        order: 7
+        spend: {mushroom_policy: none, gold_policy: hold}
+        rationale: "Przejście wymaga poziomu docelowego oraz gildii spełniającej progi (lub świadomej akceptacji niższych)."
+        completion: {all: [{field: character.level, op: ">=", value: "{{params.target_level}}"}, {task_done: t03_find_guild}]}
+        next: null
+      premium:
+        priority: 1
+        order: 7
+        spend: {mushroom_policy: none, gold_policy: hold}
+        rationale: "Przejście wymaga poziomu docelowego oraz zamkniętego budżetu grzybów etapu (rozliczenie wydatków)."
+        completion: {all: [{field: character.level, op: ">=", value: "{{params.target_level}}"}, {check: manual}]}
+        next: null

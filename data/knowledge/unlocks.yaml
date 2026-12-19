@@ -1,0 +1,69 @@
+# Zweryfikowano względem oficjalnego Shakes & Fidget Help Center (Playa Games Support)
+# Data sprawdzenia: 2026-12-19
+
+defaults:
+  status: confirmed
+  source_type: official
+  source_url: "https://playa-games.helpshift.com/hc/pt/4-shakes-fidget-1653988985/faq/115-game-feature-overview/"
+  verified_at: "2026-12-19"
+  game_version: null
+
+unlocks:
+  # Lochy - klucze
+  - {mechanic: dungeon_1, label: "1. loch (wyprawa)", min_level: 10, status: unverified, source_note: "do potwierdzenia w grze"}
+  - {mechanic: dungeon_2, label: "2. loch (wyprawa)", min_level: 20}
+  - {mechanic: dungeon_3, label: "3. loch (wyprawa)", min_level: 30}
+  - {mechanic: dungeon_4, label: "4. loch (wyprawa)", min_level: 40}
+  - {mechanic: dungeon_5, label: "5. loch (wyprawa)", min_level: 50, status: unverified, source_note: "do potwierdzenia w grze"}
+  - {mechanic: dungeon_6, label: "6. loch (wyprawa / gabinet magii)", min_level: 70}
+  - {mechanic: dungeon_7, label: "7. loch (wyprawa)", min_level: 80}
+  - {mechanic: dungeon_8, label: "8. loch (wyprawa)", min_level: 95}
+  - {mechanic: portal, label: "Portal gildyjny", min_level: 99}
+  - {mechanic: dungeon_9, label: "9. loch (wyprawa / zbrojownia)", min_level: 110}
+  - mechanic: tower
+    label: "Wieża"
+    min_level: 125
+    extra:
+      - {type: dungeons_cleared, min: 9}
+  - {mechanic: tornado, label: "Tornado", min_level: 130, status: unverified, source_note: "brak potwierdzenia w snippet FAQ"}
+  - mechanic: shadow_dungeon_1
+    label: "1. loch w strefie mroku (Kopalnia klejnotów)"
+    min_level: 125
+    extra:
+      - {type: unlock_required, mechanic: tower}
+      - {type: building_level, building: gem_mine, min: 10}
+
+  # Inne
+  - {mechanic: fortress, label: "Twierdza", min_level: 25}
+  - {mechanic: epic_items_in_shops, label: "Epickie przedmioty w sklepach", min_level: 50, status: unverified, source_note: "do potwierdzenia w grze"}
+  - {mechanic: witch, label: "Wiedźma", min_level: 66}
+  - {mechanic: pets, label: "Pupile (wyprawa)", min_level: 75}
+  - mechanic: holy_grail
+    label: "Święty Graal (kopalnia klejnotów)"
+    min_level: 85
+    source_url: "https://playa-games.helpshift.com/hc/en/4-shakes-fidget-1653988985/faq/113-holy-grail/"
+    extra:
+      - {type: scrapbook_stickers, min: 1000}
+  - {mechanic: blacksmith, label: "Kowal", min_level: 90}
+  - {mechanic: toilet, label: "Toaleta (Ekspedycja)", min_level: 100}
+  - {mechanic: arena_manager, label: "Menedżer areny", min_level: 105}
+  - mechanic: stand
+    label: "Stojak / Manekin (zbrojownia)"
+    min_level: 105
+    extra:
+      - {type: runes, min: 1000}
+  - {mechanic: companions, label: "Towarzysze (wieża)", min_level: 125, status: unverified, source_note: "powiązane z Wieżą"}
+  - mechanic: underworld
+    label: "Podziemia (wieża + kopalnia klejnotów 10)"
+    min_level: 125
+    extra:
+      - {type: unlock_required, mechanic: tower}
+      - {type: building_level, building: gem_mine, min: 10}
+  - {mechanic: dice, label: "Kostki (pupile + wieża)", min_level: 125, status: unverified, source_note: "do potwierdzenia w grze"}
+  - mechanic: wheel_of_fortune_2
+    label: "Koło fortuny 2.0 (pupile + podziemia + kowal)"
+    min_level: 125
+    extra:
+      - {type: unlock_required, mechanic: pets}
+      - {type: unlock_required, mechanic: underworld}
+      - {type: unlock_required, mechanic: blacksmith}
