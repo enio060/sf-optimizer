@@ -37,12 +37,18 @@ def get_guide(
     ).fetchall()
 
     fact_rows = conn.execute(
-        "SELECT key, status, source_url, verified_at FROM knowledge_fact"
+        """
+        SELECT kf.key, kf.status, kf.source_url, kf.verified_at
+        FROM knowledge_fact kf
+        LEFT JOIN game_version gv ON gv.id = kf.game_version_id
+        ORDER BY CASE WHEN gv.patch = 'unknown' THEN 1 ELSE 0 END ASC
+        """
     ).fetchall()
     facts_map = {r["key"]: dict(r) for r in fact_rows}
 
     tasks = []
     stage_warnings = []
+    warnings_summary = {"missing": 0, "unverified": 0, "outdated": 0}
     for row in tasks_rows:
         fact_keys = json.loads(row["fact_keys_json"])
         task_facts = []
@@ -61,12 +67,26 @@ def get_guide(
             else:
                 task_facts.append({"key": k, "status": "missing"})
 
+        missing_keys = [f["key"] for f in task_facts if f.get("status") == "missing"]
+        outdated_keys = [f["key"] for f in task_facts if f.get("status") == "outdated"]
         unverified_keys = [
-            f["key"] for f in task_facts if f.get("status") not in ("confirmed",)
+            f["key"]
+            for f in task_facts
+            if f.get("status") not in ("confirmed", "missing", "outdated")
         ]
-        if unverified_keys:
+        all_warn_keys = missing_keys + unverified_keys + outdated_keys
+        if all_warn_keys:
+            warnings_summary["missing"] += len(missing_keys)
+            warnings_summary["unverified"] += len(unverified_keys)
+            warnings_summary["outdated"] += len(outdated_keys)
             stage_warnings.append(
-                {"task_code": row["task_code"], "facts": unverified_keys}
+                {
+                    "task_code": row["task_code"],
+                    "facts": all_warn_keys,
+                    "missing": missing_keys,
+                    "unverified": unverified_keys,
+                    "outdated": outdated_keys,
+                }
             )
 
         tasks.append(
@@ -100,5 +120,6 @@ def get_guide(
         "variant": variant,
         "tasks_count": len(tasks),
         "warnings": stage_warnings,
+        "warnings_summary": warnings_summary,
         "tasks": tasks,
     }

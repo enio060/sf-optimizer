@@ -1,0 +1,60 @@
+# Fakty używane przez poradniki (data/guides/*.yaml).
+# Nie wymyślaj wartości z gry: brakujące liczby pozostają null ze statusem unverified.
+# Wyjątek: unlock.dungeon_1.min_level = 10 jako kandydat z data/knowledge/unlocks.yaml.
+
+defaults:
+  game_version: unknown
+  status: unverified
+  source_type: other
+  source_url: null
+  source_note: "do uzupełnienia"
+  verified_at: null
+
+facts:
+  - key: class.pve_tier
+    value: null
+    status: unverified
+    source_type: other
+    source_note: "do uzupełnienia"
+
+  - key: class.main_stats
+    value: null
+    status: unverified
+    source_type: other
+    source_note: "do uzupełnienia"
+
+  - key: tavern.quest_rules
+    value: null
+    status: unverified
+    source_type: other
+    source_note: "do uzupełnienia"
+
+  - key: guild.bonus_rules
+    value: null
+    status: unverified
+    source_type: other
+    source_note: "do uzupełnienia"
+
+  - key: guild.open_slots_rules
+    value: null
+    status: unverified
+    source_type: other
+    source_note: "do uzupełnienia"
+
+  - key: shop.refresh_rules
+    value: null
+    status: unverified
+    source_type: other
+    source_note: "do uzupełnienia"
+
+  - key: equipment.upgrade_value
+    value: null
+    status: unverified
+    source_type: other
+    source_note: "do uzupełnienia"
+
+  - key: unlock.dungeon_1.min_level
+    value: 10
+    status: unverified
+    source_type: other
+    source_note: "do uzupełnienia (kandydat z data/knowledge/unlocks.yaml)"
