@@ -257,6 +257,8 @@ def seed_database(
                     or "other"
                 )
                 source_url = item.get("source_url", fact_defaults.get("source_url"))
+                if not source_url and item.get("source_urls"):
+                    source_url = item["source_urls"][0]
                 source_note = item.get("source_note", fact_defaults.get("source_note"))
                 verified_at = item.get("verified_at", fact_defaults.get("verified_at"))
                 value_json = json.dumps(item.get("value"), ensure_ascii=False)

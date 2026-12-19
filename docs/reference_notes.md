@@ -4,8 +4,9 @@ Plik zbiera odnośniki i krótkie notatki użytkownika, które będą podstawą 
 
 ## Strony referencyjne (do dalszego uzupełnienia faktów)
 - Postać i statystyki: `https://sfporadnik.pl/character.php` (`class.main_stats` — nadal `unverified`)
+- Profil klasy Bloodweaver (oficjalny blog): `https://home.sfgame.net/pl/blog/class-profiles/bloodweaver/`
 - Lochy: `https://sfporadnik.pl/dungeons.php`
-- Gildia: `https://sfporadnik.pl/guild.php` (`guild.bonus_rules` — `confirmed`)
+- Gildia: `https://sfporadnik.pl/guild.php` (`guild.bonus_rules`, `guild.open_slots_rules` — `confirmed`)
 - Twierdza: `https://sfporadnik.pl/fortress.php` (`unlock.fortress.min_level`, `fortress.priority_rules` — `confirmed`; wzmianka o limicie 20 na stronie traktowana jako archaiczna względem nowszych patchy)
 
 ## Tierlisty i przewodniki społeczności
@@ -13,7 +14,7 @@ Plik zbiera odnośniki i krótkie notatki użytkownika, które będą podstawą 
   - Klasa jest modyfikatorem strategii, różnice niewielkie; mniejsze znaczenie dla F2P.
   - Skrytobójca najdroższy (2 bronie).
   - Odnotowane bugi: Nekromanta, Bard, Druid.
-- **Tierlista ekspedycji**: S&F Tavern v30.0 *(szczegóły do uzupełnienia)*
+- **Tierlista ekspedycji**: S&F Tavern v30.0 *(GOLD / EXP z załączonego zrzutu; wymagane potwierdzenie nazw zadań/ikon dla `tavern.quest_rules`)*
 - **Underworld build order**: v2.75 *(szczegóły do uzupełnienia)*
 - **Pet Paths**: v25.503 *(szczegóły do uzupełnienia)*
 

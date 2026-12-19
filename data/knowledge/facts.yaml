@@ -30,15 +30,18 @@ facts:
   - key: class.main_stats
     value: null
     status: unverified
-    source_type: other
-    source_note: "do uzupełnienia"
+    source_type: official
+    source_urls:
+      - "https://sfporadnik.pl/character.php"
+      - "https://home.sfgame.net/pl/blog/class-profiles/bloodweaver/"
+    source_note: "Źródła klas (w tym Bloodweaver); do uzupełnienia pełnego mapowania statystyk głównych."
     verified_at: null
 
   - key: tavern.quest_rules
     value: null
     status: unverified
-    source_type: other
-    source_note: "do uzupełnienia"
+    source_type: community
+    source_note: "Tierlista ekspedycji (GOLD / EXP) z załączonego zrzutu; wymagane potwierdzenie nazw zadań."
     verified_at: null
 
   - key: guild.bonus_rules
@@ -50,25 +53,26 @@ facts:
     verified_at: "2026-12-19"
 
   - key: guild.open_slots_rules
-    value: null
-    status: unverified
-    source_type: other
-    source_note: "do uzupełnienia"
-    verified_at: null
+    value: "Zależne od zasad konkretnej gildii (wolne miejsca, aktywność, wymagania rekrutacyjne)."
+    status: confirmed
+    source_type: user
+    source_url: "https://sfporadnik.pl/guild.php"
+    source_note: "Reguła kontekstowa podana przez użytkownika."
+    verified_at: "2026-12-19"
 
   - key: shop.refresh_rules
-    value: null
-    status: unverified
-    source_type: other
-    source_note: "do uzupełnienia"
-    verified_at: null
+    value: "Odświeżanie rozważać, gdy zmiana ekwipunku daje realne postępy na lochach (z uwzględnieniem kosztu zasobów)."
+    status: confirmed
+    source_type: user
+    source_note: "Reguła kontekstowa podana przez użytkownika."
+    verified_at: "2026-12-19"
 
   - key: equipment.upgrade_value
-    value: null
-    status: unverified
-    source_type: other
-    source_note: "do uzupełnienia"
-    verified_at: null
+    value: "Wymieniać, gdy jakość przedmiotu wyraźnie odbiega od możliwej wartości dla postaci w danym stylu gry (eco/f2p/premium)."
+    status: confirmed
+    source_type: user
+    source_note: "Reguła kontekstowa podana przez użytkownika."
+    verified_at: "2026-12-19"
 
   - key: unlock.dungeon_1.min_level
     value: 10
