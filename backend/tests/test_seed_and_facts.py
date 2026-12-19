@@ -56,6 +56,9 @@ def test_seed_is_idempotent_and_uses_unknown_version(tmp_path: Path) -> None:
         confirmed_keys = (
             "class.pve_tier",
             "guild.bonus_rules",
+            "guild.open_slots_rules",
+            "shop.refresh_rules",
+            "equipment.upgrade_value",
             "unlock.dungeon_1.min_level",
             "unlock.dungeon_2.min_level",
             "unlock.fortress.min_level",
@@ -82,13 +85,10 @@ def test_seed_is_idempotent_and_uses_unknown_version(tmp_path: Path) -> None:
         unverified_keys = (
             "class.main_stats",
             "tavern.quest_rules",
-            "guild.open_slots_rules",
-            "shop.refresh_rules",
-            "equipment.upgrade_value",
         )
         unverified_rows = conn.execute(
             f"""
-            SELECT key, value_json, status
+            SELECT key, value_json, status, source_url
             FROM knowledge_fact
             WHERE key IN ({",".join("?" for _ in unverified_keys)})
             """,
@@ -98,6 +98,8 @@ def test_seed_is_idempotent_and_uses_unknown_version(tmp_path: Path) -> None:
         for row in unverified_rows:
             assert json.loads(row["value_json"]) is None
             assert row["status"] == "unverified"
+        main_stats_row = next(r for r in unverified_rows if r["key"] == "class.main_stats")
+        assert main_stats_row["source_url"] == "https://sfporadnik.pl/character.php"
     finally:
         conn.close()
 
@@ -109,9 +111,13 @@ def test_check_facts_reports_zero_missing_after_seed(tmp_path: Path) -> None:
 
     report = check_facts(db_path)
     assert report["missing"] == []
+    assert report["outdated"] == []
     assert set(report["confirmed"]) == {
         "class.pve_tier",
         "guild.bonus_rules",
+        "guild.open_slots_rules",
+        "shop.refresh_rules",
+        "equipment.upgrade_value",
         "unlock.dungeon_1.min_level",
         "unlock.dungeon_2.min_level",
         "unlock.fortress.min_level",
@@ -119,9 +125,6 @@ def test_check_facts_reports_zero_missing_after_seed(tmp_path: Path) -> None:
     }
     assert set(report["unverified"]) == {
         "class.main_stats",
-        "guild.open_slots_rules",
-        "shop.refresh_rules",
-        "equipment.upgrade_value",
         "tavern.quest_rules",
     }
 
