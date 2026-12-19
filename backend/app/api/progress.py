@@ -194,3 +194,55 @@ def upsert_progress(
         "completed": payload.completed,
         "updated_at": now,
     }
+
+
+@router.delete("")
+def delete_progress(
+    profile_id: str = Query(default="default"),
+    variant: Variant | None = Query(default=None),
+    conn: sqlite3.Connection = Depends(get_db),
+) -> dict:
+    mode = _ensure_table(conn)
+    if mode == "relational":
+        exists = conn.execute(
+            "SELECT 1 FROM character WHERE id = ?",
+            (profile_id,),
+        ).fetchone()
+        if exists is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Profile not found: {profile_id}",
+            )
+        if variant is not None:
+            cur = conn.execute(
+                """
+                DELETE FROM task_progress
+                WHERE character_id = ?
+                  AND task_id IN (SELECT id FROM guide_task WHERE variant = ?)
+                """,
+                (profile_id, variant),
+            )
+        else:
+            cur = conn.execute(
+                "DELETE FROM task_progress WHERE character_id = ?",
+                (profile_id,),
+            )
+    else:
+        if variant is not None:
+            cur = conn.execute(
+                "DELETE FROM task_progress WHERE profile_id = ? AND variant = ?",
+                (profile_id, variant),
+            )
+        else:
+            cur = conn.execute(
+                "DELETE FROM task_progress WHERE profile_id = ?",
+                (profile_id,),
+            )
+
+    conn.commit()
+    return {
+        "ok": True,
+        "profile_id": profile_id,
+        "variant": variant,
+        "deleted": cur.rowcount,
+    }

@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import guides, progress
+from app.api import guides, profiles, progress
 
 app = FastAPI(title="S&F Progress Optimizer")
 
@@ -19,4 +19,5 @@ app.add_middleware(
 )
 
 app.include_router(guides.router)
+app.include_router(profiles.router)
 app.include_router(progress.router)
