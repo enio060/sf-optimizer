@@ -153,6 +153,16 @@ body {
   color: var(--warn-text);
 }
 
+.badge.missing {
+  background: var(--error-bg);
+  color: var(--error-text);
+  border: 1px solid var(--error-border);
+}
+
+.facts.missing {
+  color: var(--error-text);
+}
+
 .desc {
   margin: 4px 0;
   font-size: 14px;

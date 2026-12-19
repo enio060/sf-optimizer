@@ -28,6 +28,14 @@ interface GuideTask {
   facts: FactItem[];
 }
 
+interface GuideWarning {
+  task_code: string;
+  facts: string[];
+  missing?: string[];
+  unverified?: string[];
+  outdated?: string[];
+}
+
 interface GuideResponse {
   stage: {
     code: string;
@@ -38,7 +46,12 @@ interface GuideResponse {
   };
   variant: Variant;
   tasks_count: number;
-  warnings: { task_code: string; facts: string[] }[];
+  warnings: GuideWarning[];
+  warnings_summary?: {
+    missing: number;
+    unverified: number;
+    outdated: number;
+  };
   tasks: GuideTask[];
 }
 
@@ -182,8 +195,28 @@ export default function HomePage() {
     }
   };
 
-  const warningCodes = useMemo(
-    () => new Set((data?.warnings ?? []).map((w) => w.task_code)),
+  const warningsByTask = useMemo(() => {
+    const map = new Map<string, GuideWarning>();
+    for (const w of data?.warnings ?? []) {
+      map.set(w.task_code, w);
+    }
+    return map;
+  }, [data]);
+
+  const missingSummary = useMemo(
+    () =>
+      data?.warnings_summary?.missing ??
+      (data?.warnings ?? []).reduce((sum, w) => sum + (w.missing?.length ?? 0), 0),
+    [data]
+  );
+
+  const unverifiedSummary = useMemo(
+    () =>
+      data?.warnings_summary?.unverified ??
+      (data?.warnings ?? []).reduce(
+        (sum, w) => sum + (w.unverified?.length ?? 0),
+        0
+      ),
     [data]
   );
 
@@ -201,7 +234,8 @@ export default function HomePage() {
           </h1>
           <p className="desc">
             Etap: {STAGE_CODE} · Ukończono: {completedCount}/{data?.tasks_count ?? 0} ·
-            Ostrzeżenia: {data?.warnings.length ?? 0} · Sync:{" "}
+            Brakujące fakty: {missingSummary} · Niezweryfikowane: {unverifiedSummary} ·
+            Sync:{" "}
             {syncState === "saving"
               ? "zapisywanie..."
               : syncState === "offline"
@@ -238,8 +272,11 @@ export default function HomePage() {
       <ul className="task-list">
         {(data?.tasks ?? []).map((task) => {
           const checked = Boolean(doneMap[task.task_code]);
-          const hasWarning = warningCodes.has(task.task_code);
-          const badFacts = task.facts.filter((f) => f.status !== "confirmed");
+          const warning = warningsByTask.get(task.task_code);
+          const missingFacts = task.facts.filter((f) => f.status === "missing");
+          const unverifiedFacts = task.facts.filter(
+            (f) => f.status !== "confirmed" && f.status !== "missing"
+          );
 
           return (
             <li
@@ -263,9 +300,14 @@ export default function HomePage() {
                     <span style={{ fontWeight: 600 }}>{task.name}</span>
                     <span className="badge">{task.category}</span>
                     <span className="badge">P{task.priority}</span>
-                    {hasWarning && (
+                    {warning && missingFacts.length > 0 && (
+                      <span className="badge missing">
+                        {missingFacts.length} brakując(e) fakt(y)
+                      </span>
+                    )}
+                    {warning && unverifiedFacts.length > 0 && (
                       <span className="badge warn">
-                        {badFacts.length} fakt(y) do weryfikacji
+                        {unverifiedFacts.length} niezweryfikowan(e)
                       </span>
                     )}
                   </div>
@@ -273,9 +315,15 @@ export default function HomePage() {
                   <p className="desc">{task.description}</p>
                   <p className="rationale">{task.rationale}</p>
 
-                  {badFacts.length > 0 && (
+                  {missingFacts.length > 0 && (
+                    <div className="facts missing">
+                      Brakujące fakty: {missingFacts.map((f) => f.key).join(", ")}
+                    </div>
+                  )}
+                  {unverifiedFacts.length > 0 && (
                     <div className="facts">
-                      Fakty: {badFacts.map((f) => `${f.key} (${f.status})`).join(", ")}
+                      Niezweryfikowane:{" "}
+                      {unverifiedFacts.map((f) => `${f.key} (${f.status})`).join(", ")}
                     </div>
                   )}
                 </div>
