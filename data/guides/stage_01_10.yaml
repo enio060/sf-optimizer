@@ -8,7 +8,9 @@
 #    `TODO_VERIFY` trzeba uzupełnić podczas seedowania bazy.
 #  * Jedyne liczby spoza TODO pochodzą z Twoich materiałów:
 #      - Trener 5 / Skarbiec 4 (przykład z promptu, konfigurowalne)
-#      - poziom 10 -> 1. loch (zrzut bez źródła, więc unverified)
+#      - poziom 10 -> 1. loch (confirmed ze zrzutu)
+#      - Pakiet Startowy (PREMIUM, 1 lvl, do 20 lvl): 160 grzybów, 1 000 złota, wierzchowiec 4 tyg., 1 piwo, 19,99 zł
+#      - Długofalowe nawyki: stałe zwiększanie klasera oraz pamięć o zwiększaniu aury w toalecie (po jej odblokowaniu)
 #
 # FORMAT WARUNKU UKOŃCZENIA (completion):
 #   {field: "<ścieżka w CharacterSnapshot>", op: ">=|<=|==|is_set", value: <liczba|tekst>}
@@ -91,7 +93,7 @@ tasks:
         priority: 1
         order: 2
         spend: {mushroom_policy: spend_to_accelerate, daily_mushroom_cap: null, gold_policy: hold}
-        rationale: "Grzyby służą skróceniu czasu dojścia do poziomu 10. Każdy wydatek musi mieć policzony zysk (EXP lub czas) i limit dzienny."
+        rationale: "Grzyby służą skróceniu czasu dojścia do poziomu 10. Opcjonalny Pakiet Startowy (1 lvl, do 20 lvl: 160 grzybów, 1 000 złota, wierzchowiec 4 tyg., 1 piwo, 19,99 zł). Każdy wydatek musi mieć policzony zysk (EXP lub czas) i limit dzienny (TODO_VERIFY)."
         completion: {field: character.level, op: ">=", value: "{{params.target_level}}"}
         next: t03_find_guild
 
@@ -188,29 +190,29 @@ tasks:
   - code: t06_first_dungeon_check
     category: "Lochy"
     name: "Pierwszy loch: sprawdź dostępność"
-    description: "Po osiągnięciu poziomu odblokowania sprawdź, czy pierwszy loch jest dostępny."
-    params: {unlock_level_candidate: 10}          # unverified (zrzut bez źródła)
+    description: "Po osiągnięciu poziomu 10 (confirmed ze zrzutu) sprawdź dostępność pierwszego lochu. Pamiętaj o stałym zwiększaniu klasera; po odblokowaniu toalety pamiętaj o zwiększaniu aury."
+    params: {unlock_level: 10}
     facts: [unlock.dungeon_1.min_level]
     variants:
       eco:
         priority: 3
         order: 6
         spend: {mushroom_policy: none, gold_policy: hold}
-        rationale: "Dopóki poziom odblokowania jest niepotwierdzony, traktuj zadanie jako informacyjne. Podejmuj próby tylko bez wydatków."
+        rationale: "1. loch potwierdzony na poziomie 10. Podejmuj próby bez wydatków i stale uzupełniaj klaser (po Twierdzy: Skarbiec pod surowce, Kopalnia Klejnotów na 1 lvl na start)."
         completion: {check: manual}
         next: t07_stage_exit
       f2p:
         priority: 3
         order: 6
         spend: {mushroom_policy: free_only, gold_policy: hold}
-        rationale: "Informacyjne: planuj pierwszy loch pod darmowe zasoby, bez zakładania powodzenia."
+        rationale: "1. loch potwierdzony na poziomie 10. Planuj próby pod darmowe zasoby i stale zwiększaj klaser."
         completion: {check: manual}
         next: t07_stage_exit
       premium:
         priority: 2
         order: 6
         spend: {mushroom_policy: roi_positive_only, gold_policy: hold}
-        rationale: "Jeśli grzyby przyspieszają dojście do lochu, policz czy odblokowanie jest warte kosztu. Szanse powodzenia pokaż tylko z zweryfikowanych wzorów."
+        rationale: "1. loch potwierdzony na poziomie 10. Jeśli grzyby przyspieszają dojście do lochu, policz czy wydatek jest warty kosztu (próg TODO_VERIFY). Stale zwiększaj klaser."
         completion: {check: manual}
         next: t07_stage_exit
 

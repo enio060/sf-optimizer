@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import sqlite3
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -54,24 +53,49 @@ def test_seed_is_idempotent_and_uses_unknown_version(tmp_path: Path) -> None:
         assert gv["patch"] == "unknown"
         assert gv["is_active"] == 0
 
-        dungeon_fact = conn.execute(
-            "SELECT value_json, status FROM knowledge_fact WHERE key = 'unlock.dungeon_1.min_level'"
-        ).fetchone()
-        assert dungeon_fact is not None
-        assert json.loads(dungeon_fact["value_json"]) == 10
-        assert dungeon_fact["status"] == "unverified"
+        confirmed_keys = (
+            "class.pve_tier",
+            "guild.bonus_rules",
+            "unlock.dungeon_1.min_level",
+            "unlock.dungeon_2.min_level",
+            "unlock.fortress.min_level",
+            "fortress.priority_rules",
+        )
+        confirmed_rows = conn.execute(
+            f"""
+            SELECT key, value_json, status, verified_at
+            FROM knowledge_fact
+            WHERE key IN ({",".join("?" for _ in confirmed_keys)})
+            """,
+            confirmed_keys,
+        ).fetchall()
+        assert len(confirmed_rows) == len(confirmed_keys)
+        for row in confirmed_rows:
+            assert row["status"] == "confirmed"
+            assert row["verified_at"] == "2026-12-19"
 
-        null_facts = conn.execute(
-            """
+        by_key = {r["key"]: json.loads(r["value_json"]) for r in confirmed_rows}
+        assert by_key["unlock.dungeon_1.min_level"] == 10
+        assert by_key["unlock.dungeon_2.min_level"] == 20
+        assert by_key["unlock.fortress.min_level"] == 25
+
+        unverified_keys = (
+            "class.main_stats",
+            "tavern.quest_rules",
+            "guild.open_slots_rules",
+            "shop.refresh_rules",
+            "equipment.upgrade_value",
+        )
+        unverified_rows = conn.execute(
+            f"""
             SELECT key, value_json, status
             FROM knowledge_fact
-            WHERE key IN ('class.pve_tier', 'class.main_stats', 'tavern.quest_rules',
-                          'guild.bonus_rules', 'guild.open_slots_rules',
-                          'shop.refresh_rules', 'equipment.upgrade_value')
-            """
+            WHERE key IN ({",".join("?" for _ in unverified_keys)})
+            """,
+            unverified_keys,
         ).fetchall()
-        assert len(null_facts) == 7
-        for row in null_facts:
+        assert len(unverified_rows) == len(unverified_keys)
+        for row in unverified_rows:
             assert json.loads(row["value_json"]) is None
             assert row["status"] == "unverified"
     finally:
@@ -85,7 +109,21 @@ def test_check_facts_reports_zero_missing_after_seed(tmp_path: Path) -> None:
 
     report = check_facts(db_path)
     assert report["missing"] == []
-    assert len(report["unverified"]) >= 8
+    assert set(report["confirmed"]) == {
+        "class.pve_tier",
+        "guild.bonus_rules",
+        "unlock.dungeon_1.min_level",
+        "unlock.dungeon_2.min_level",
+        "unlock.fortress.min_level",
+        "fortress.priority_rules",
+    }
+    assert set(report["unverified"]) == {
+        "class.main_stats",
+        "guild.open_slots_rules",
+        "shop.refresh_rules",
+        "equipment.upgrade_value",
+        "tavern.quest_rules",
+    }
 
 
 def test_guides_distinguishes_missing_and_unverified(tmp_path: Path) -> None:
@@ -126,4 +164,5 @@ def test_guides_distinguishes_missing_and_unverified(tmp_path: Path) -> None:
 
     t01 = next(w for w in body["warnings"] if w["task_code"] == "t01_class_and_stats")
     assert t01["missing"] == []
-    assert set(t01["unverified"]) == {"class.pve_tier", "class.main_stats"}
+    # class.pve_tier jest już confirmed, więc tylko class.main_stats jest unverified
+    assert t01["unverified"] == ["class.main_stats"]
