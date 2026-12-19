@@ -3,7 +3,11 @@
 __pycache__/
 *.py[cod]
 *.sqlite3
+*.db
 *.db-journal
+sf.db
+backend/*.egg-info/
+.pytest_cache/
 
 # Node / Next.js
 frontend/node_modules/
