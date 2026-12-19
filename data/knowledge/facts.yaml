@@ -58,3 +58,21 @@ facts:
     status: unverified
     source_type: other
     source_note: "do uzupełnienia (kandydat z data/knowledge/unlocks.yaml)"
+
+  - key: unlock.dungeon_2.min_level
+    value: 20
+    status: unverified
+    source_type: other
+    source_note: "do uzupełnienia (kandydat z data/knowledge/unlocks.yaml)"
+
+  - key: unlock.fortress.min_level
+    value: 25
+    status: unverified
+    source_type: other
+    source_note: "do uzupełnienia (kandydat z data/knowledge/unlocks.yaml)"
+
+  - key: fortress.priority_rules
+    value: null
+    status: unverified
+    source_type: other
+    source_note: "do uzupełnienia"

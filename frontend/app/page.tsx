@@ -36,14 +36,20 @@ interface GuideWarning {
   outdated?: string[];
 }
 
+interface StageSummary {
+  id: string;
+  code: string;
+  name: string;
+  min_level: number;
+  max_level: number;
+  sort_order?: number;
+  next_stage_id?: string | null;
+  status: string;
+}
+
 interface GuideResponse {
-  stage: {
-    code: string;
-    name: string;
-    min_level: number;
-    max_level: number;
-    status: string;
-  };
+  stage: StageSummary;
+  stages?: StageSummary[];
   variant: Variant;
   tasks_count: number;
   warnings: GuideWarning[];
@@ -76,13 +82,15 @@ interface ProfilesResponse {
 }
 
 const API_BASE = "http://127.0.0.1:8000";
-const STAGE_CODE = "stage_01_10";
+const DEFAULT_STAGE_CODE = "stage_01_10";
 const DEFAULT_PROFILE_ID = "default";
 const VARIANTS: Variant[] = ["eco", "f2p", "premium"];
 const THEME_KEY = "sf_theme";
 const PROFILE_KEY = "sf_profile_id";
 
 export default function HomePage() {
+  const [stageCode, setStageCode] = useState<string>(DEFAULT_STAGE_CODE);
+  const [stages, setStages] = useState<StageSummary[]>([]);
   const [variant, setVariant] = useState<Variant>("eco");
   const [theme, setTheme] = useState<Theme>("dark");
   const [profileId, setProfileId] = useState<string>(DEFAULT_PROFILE_ID);
@@ -99,7 +107,7 @@ export default function HomePage() {
   const [doneMap, setDoneMap] = useState<Record<string, boolean>>({});
   const [syncState, setSyncState] = useState<"idle" | "saving" | "offline">("idle");
 
-  const storageKey = `sf_progress_${profileId}_${STAGE_CODE}_${variant}`;
+  const storageKey = `sf_progress_${profileId}_${stageCode}_${variant}`;
 
   useEffect(() => {
     try {
@@ -253,14 +261,14 @@ export default function HomePage() {
     }
 
     Promise.all([
-      fetch(`${API_BASE}/guides/${STAGE_CODE}?variant=${variant}`).then(
-        async (res) => {
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          return res.json() as Promise<GuideResponse>;
-        }
-      ),
       fetch(
-        `${API_BASE}/progress?stage_code=${STAGE_CODE}&variant=${variant}&profile_id=${encodeURIComponent(profileId)}`
+        `${API_BASE}/guides?stage=${encodeURIComponent(stageCode)}&variant=${variant}`
+      ).then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json() as Promise<GuideResponse>;
+      }),
+      fetch(
+        `${API_BASE}/progress?stage_code=${encodeURIComponent(stageCode)}&variant=${variant}&profile_id=${encodeURIComponent(profileId)}`
       )
         .then(async (res) => {
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -271,6 +279,9 @@ export default function HomePage() {
       .then(([guideJson, progressJson]) => {
         if (!active) return;
         setData(guideJson);
+        if (guideJson.stages && guideJson.stages.length > 0) {
+          setStages(guideJson.stages);
+        }
 
         if (progressJson) {
           const merged: Record<string, boolean> = {};
@@ -299,7 +310,7 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, [variant, profileId, storageKey]);
+  }, [stageCode, variant, profileId, storageKey]);
 
   const toggleTask = async (taskCode: string) => {
     const nextValue = !Boolean(doneMap[taskCode]);
@@ -319,7 +330,7 @@ export default function HomePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           profile_id: profileId,
-          stage_code: STAGE_CODE,
+          stage_code: stageCode,
           variant,
           task_code: taskCode,
           completed: nextValue,
@@ -385,7 +396,7 @@ export default function HomePage() {
             {data?.stage.name ?? "S&F Progress Optimizer"}
           </h1>
           <p className="desc">
-            Etap: {STAGE_CODE} · Ukończono: {completedCount}/{data?.tasks_count ?? 0} ·
+            Etap: {stageCode} · Ukończono: {completedCount}/{data?.tasks_count ?? 0} ·
             Brakujące fakty: {missingSummary} · Niezweryfikowane: {unverifiedSummary} ·
             Sync:{" "}
             {syncState === "saving"
@@ -397,6 +408,21 @@ export default function HomePage() {
         </div>
 
         <div className="controls">
+          {stages.length > 0 && (
+            <select
+              aria-label="Wybierz etap"
+              className="select"
+              value={stageCode}
+              onChange={(e) => setStageCode(e.target.value)}
+            >
+              {stages.map((st) => (
+                <option key={st.code} value={st.code}>
+                  {st.name}
+                </option>
+              ))}
+            </select>
+          )}
+
           <div className="variants">
             {VARIANTS.map((v) => (
               <button

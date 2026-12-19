@@ -44,10 +44,45 @@ sf-optimizer/
 ## Pierwsze kroki
 
 1. `sqlite3 sf.db < db/schema.sql`
-2. Uzupełnij `data/knowledge/unlocks.yaml` (źródła, daty, wersja gry, status) oraz `null`/TODO w `data/guides/stage_01_10.yaml`.
-3. Napisz `backend/scripts/seed.py`: wczytuje `game_version`, `knowledge_fact` + `unlock`, potem `guide_stage` + `guide_task`.
-   Seed rozwija każde zadanie z YAML na 3 wiersze (po jednym na wariant) i podstawia `params` w `completion`.
-4. Endpoint `GET /guides/{stage}?variant=eco|f2p|premium` i frontend z checklistą.
+2. Uzupełnij `data/knowledge/unlocks.yaml` oraz `data/knowledge/facts.yaml` (źródła, daty, wersja gry, status) oraz `null`/`TODO_VERIFY` w `data/guides/stage_01_10.yaml` i `data/guides/stage_10_25.yaml`.
+3. Seed bazy (idempotentny, obsługuje wszystkie pliki `data/guides/stage_*.yaml`, wspiera zmienną `SF_DB_PATH`):
+   ```powershell
+   py backend\scripts\seed.py
+   ```
+4. Raport faktów (`exit 1` tylko przy `missing`):
+   ```powershell
+   py backend\scripts\check_facts.py
+   ```
+5. Uruchomienie backendu i frontendu:
+   ```powershell
+   # Backend (127.0.0.1:8000)
+   uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+
+   # Frontend (localhost:3000)
+   cd frontend
+   npm run dev
+   ```
+6. Testy backendu i weryfikacja typów/buildu:
+   ```powershell
+   cd backend
+   py -m pip install -e ".[dev]"
+   py -m pytest -q
+
+   cd ..\frontend
+   npx tsc --noEmit
+   npm run build
+   ```
+
+## Główne endpointy API
+
+- `GET /guides?stage=stage_01_10&variant=eco|f2p|premium` (bez `stage` zwraca pierwszy etap; zwraca także listę `stages` i `warnings_summary` z rozróżnieniem `missing` / `unverified` / `outdated`)
+- `GET /guides/{stage_code}?variant=eco|f2p|premium`
+- `GET /profiles` oraz `POST /profiles` (`server`, `name`, opcjonalnie `class`; `409` dla duplikatu)
+- `GET /progress?stage_code=...&variant=eco|f2p|premium&profile_id=default`
+- `POST /progress` (opcjonalnie `profile_id`; brak = `default` tworzony przy pierwszym użyciu)
+- `DELETE /progress?profile_id=...&variant=...` (bez `variant` usuwa cały postęp profilu; `404` dla nieistniejącego profilu)
+
+Zmienna środowiskowa `SF_DB_PATH` pozwala wskazać inną ścieżkę do pliku SQLite (domyślnie `sf.db` w katalogu głównym repozytorium).
 
 ## Uwagi do migracji na PostgreSQL
 
