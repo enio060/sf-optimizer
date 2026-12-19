@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 type Variant = "eco" | "f2p" | "premium";
 type Theme = "light" | "dark";
@@ -62,22 +62,44 @@ interface ProgressResponse {
   items: Record<string, { completed: boolean; updated_at: string }>;
 }
 
+interface ProfileItem {
+  id: string;
+  server: string;
+  name: string;
+  class_id?: string | null;
+  class_code?: string | null;
+  created_at: string;
+}
+
+interface ProfilesResponse {
+  profiles: ProfileItem[];
+}
+
 const API_BASE = "http://127.0.0.1:8000";
 const STAGE_CODE = "stage_01_10";
-const PROFILE_ID = "default";
+const DEFAULT_PROFILE_ID = "default";
 const VARIANTS: Variant[] = ["eco", "f2p", "premium"];
 const THEME_KEY = "sf_theme";
+const PROFILE_KEY = "sf_profile_id";
 
 export default function HomePage() {
   const [variant, setVariant] = useState<Variant>("eco");
   const [theme, setTheme] = useState<Theme>("dark");
+  const [profileId, setProfileId] = useState<string>(DEFAULT_PROFILE_ID);
+  const [profiles, setProfiles] = useState<ProfileItem[]>([]);
+  const [newServer, setNewServer] = useState("");
+  const [newName, setNewName] = useState("");
+  const [newClass, setNewClass] = useState("");
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileBusy, setProfileBusy] = useState(false);
+
   const [data, setData] = useState<GuideResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [doneMap, setDoneMap] = useState<Record<string, boolean>>({});
   const [syncState, setSyncState] = useState<"idle" | "saving" | "offline">("idle");
 
-  const storageKey = `sf_progress_${PROFILE_ID}_${STAGE_CODE}_${variant}`;
+  const storageKey = `sf_progress_${profileId}_${STAGE_CODE}_${variant}`;
 
   useEffect(() => {
     try {
@@ -89,7 +111,122 @@ export default function HomePage() {
     } catch {
       document.documentElement.setAttribute("data-theme", "dark");
     }
+
+    try {
+      const savedProfile = localStorage.getItem(PROFILE_KEY);
+      if (savedProfile && savedProfile.trim()) {
+        setProfileId(savedProfile);
+      }
+    } catch {
+      // ignoruj błędy storage
+    }
   }, []);
+
+  const loadProfiles = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/profiles`);
+      if (!res.ok) return;
+      const json = (await res.json()) as ProfilesResponse;
+      setProfiles(json.profiles ?? []);
+    } catch {
+      // offline fallback: zostaw bieżącą listę
+    }
+  };
+
+  useEffect(() => {
+    void loadProfiles();
+  }, []);
+
+  const selectProfile = (nextId: string) => {
+    setProfileId(nextId);
+    setProfileError(null);
+    try {
+      localStorage.setItem(PROFILE_KEY, nextId);
+    } catch {
+      // ignoruj błędy storage
+    }
+  };
+
+  const handleCreateProfile = async (e: FormEvent) => {
+    e.preventDefault();
+    const server = newServer.trim();
+    const name = newName.trim();
+    const classCode = newClass.trim();
+    if (!server || !name) {
+      setProfileError("Podaj serwer i nazwę postaci.");
+      return;
+    }
+
+    setProfileBusy(true);
+    setProfileError(null);
+    try {
+      const res = await fetch(`${API_BASE}/profiles`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          server,
+          name,
+          class: classCode || null,
+        }),
+      });
+      if (!res.ok) {
+        const errBody = (await res.json().catch(() => null)) as { detail?: string } | null;
+        throw new Error(errBody?.detail ?? `HTTP ${res.status}`);
+      }
+      const created = (await res.json()) as ProfileItem;
+      setProfiles((prev) => [...prev, created]);
+      setNewServer("");
+      setNewName("");
+      setNewClass("");
+      selectProfile(created.id);
+    } catch (err) {
+      setProfileError(err instanceof Error ? err.message : "Błąd tworzenia profilu.");
+    } finally {
+      setProfileBusy(false);
+    }
+  };
+
+  const handleResetProgress = async () => {
+    const confirmed = window.confirm(
+      `Zresetować postęp profilu "${profileId}" dla wariantu ${variant.toUpperCase()}?`
+    );
+    if (!confirmed) return;
+
+    setSyncState("saving");
+    try {
+      const res = await fetch(
+        `${API_BASE}/progress?profile_id=${encodeURIComponent(profileId)}&variant=${variant}`,
+        { method: "DELETE" }
+      );
+      if (res.status === 404) {
+        // Profil nie istnieje jeszcze w bazie — wyczyść lokalnie
+        setDoneMap({});
+        try {
+          localStorage.removeItem(storageKey);
+        } catch {
+          // ignoruj błędy storage
+        }
+        setSyncState("idle");
+        return;
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setDoneMap({});
+      try {
+        localStorage.removeItem(storageKey);
+      } catch {
+        // ignoruj błędy storage
+      }
+      setSyncState("idle");
+    } catch {
+      setDoneMap({});
+      try {
+        localStorage.removeItem(storageKey);
+      } catch {
+        // ignoruj błędy storage
+      }
+      setSyncState("offline");
+    }
+  };
 
   const toggleTheme = () => {
     const next: Theme = theme === "dark" ? "light" : "dark";
@@ -123,7 +260,7 @@ export default function HomePage() {
         }
       ),
       fetch(
-        `${API_BASE}/progress?stage_code=${STAGE_CODE}&variant=${variant}&profile_id=${PROFILE_ID}`
+        `${API_BASE}/progress?stage_code=${STAGE_CODE}&variant=${variant}&profile_id=${encodeURIComponent(profileId)}`
       )
         .then(async (res) => {
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -136,7 +273,7 @@ export default function HomePage() {
         setData(guideJson);
 
         if (progressJson) {
-          const merged: Record<string, boolean> = { ...localFallback };
+          const merged: Record<string, boolean> = {};
           for (const [code, info] of Object.entries(progressJson.items ?? {})) {
             merged[code] = Boolean((info as { completed?: boolean }).completed);
           }
@@ -162,7 +299,7 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, [variant, storageKey]);
+  }, [variant, profileId, storageKey]);
 
   const toggleTask = async (taskCode: string) => {
     const nextValue = !Boolean(doneMap[taskCode]);
@@ -181,7 +318,7 @@ export default function HomePage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          profile_id: PROFILE_ID,
+          profile_id: profileId,
           stage_code: STAGE_CODE,
           variant,
           task_code: taskCode,
@@ -190,6 +327,7 @@ export default function HomePage() {
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setSyncState("idle");
+      void loadProfiles();
     } catch {
       setSyncState("offline");
     }
@@ -224,6 +362,20 @@ export default function HomePage() {
     () => (data?.tasks ?? []).filter((t) => doneMap[t.task_code]).length,
     [data, doneMap]
   );
+
+  const profileOptions = useMemo(() => {
+    const hasCurrent = profiles.some((p) => p.id === profileId);
+    if (hasCurrent) return profiles;
+    return [
+      {
+        id: profileId,
+        server: "local",
+        name: profileId,
+        created_at: "",
+      },
+      ...profiles,
+    ];
+  }, [profiles, profileId]);
 
   return (
     <main className="page">
@@ -263,6 +415,67 @@ export default function HomePage() {
           </button>
         </div>
       </header>
+
+      <section className="profile-bar">
+        <div className="profile-group">
+          <label htmlFor="profile-select" className="desc">
+            Profil:
+          </label>
+          <select
+            id="profile-select"
+            className="select"
+            value={profileId}
+            onChange={(e) => selectProfile(e.target.value)}
+          >
+            {profileOptions.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} ({p.server})
+                {p.class_code ? ` · ${p.class_code}` : ""}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="btn danger"
+            onClick={() => void handleResetProgress()}
+          >
+            Resetuj postęp
+          </button>
+        </div>
+
+        <form className="profile-group" onSubmit={(e) => void handleCreateProfile(e)}>
+          <input
+            type="text"
+            className="input"
+            placeholder="Serwer (np. s1.sfgame.pl)"
+            value={newServer}
+            onChange={(e) => setNewServer(e.target.value)}
+          />
+          <input
+            type="text"
+            className="input"
+            placeholder="Nazwa postaci"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+          />
+          <input
+            type="text"
+            className="input"
+            placeholder="Klasa (opcjonalnie)"
+            value={newClass}
+            onChange={(e) => setNewClass(e.target.value)}
+          />
+          <button type="submit" className="btn" disabled={profileBusy}>
+            Dodaj profil
+          </button>
+        </form>
+      </section>
+
+      {profileError && (
+        <div className="task-card error" style={{ marginBottom: "16px" }}>
+          {profileError}
+        </div>
+      )}
 
       {loading && <p className="desc">Ładowanie zadań...</p>}
       {error && (
